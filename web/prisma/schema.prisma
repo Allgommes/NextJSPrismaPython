@@ -1,0 +1,67 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// Enum for Presentation status
+enum PresentationStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+
+  @@map("presentation_status")
+}
+
+// User model
+model User {
+  id        Int       @id @default(autoincrement())
+  email     String    @unique
+  name      String
+  presentations Presentation[]
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+// Presentation model
+model Presentation {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  status    PresentationStatus @default(PENDING)
+  fileUrl   String?   @map("file_url")
+  errorMessage String? @map("error_message")
+  slideContents SlideContent[]
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([status])
+  @@map("presentations")
+}
+
+// SlideContent model
+model SlideContent {
+  id              Int       @id @default(autoincrement())
+  presentationId  Int       @map("presentation_id")
+  presentation    Presentation @relation(fields: [presentationId], references: [id], onDelete: Cascade)
+  slideNumber     Int       @map("slide_number")
+  header          String
+  bodyText        String    @db.LongText @map("body_text")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@unique([presentationId, slideNumber])
+  @@index([presentationId])
+  @@map("slide_contents")
+}
